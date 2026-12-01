@@ -20,6 +20,47 @@ export const departments = [
 ];
 
 export const initialState = {
+  commandCentre: {
+    zones: [
+      { id: 'Z-01', name: 'Civil Lines', status: 'Nominal', signal: 98, incidents: 1 },
+      { id: 'Z-02', name: 'Central Market', status: 'Watch', signal: 94, incidents: 2 },
+      { id: 'Z-03', name: 'Rural Agro Belt', status: 'Critical', signal: 81, incidents: 4 },
+      { id: 'Z-04', name: 'Riverfront Basin', status: 'Watch', signal: 89, incidents: 3 },
+      { id: 'Z-05', name: 'Industrial Estate', status: 'Nominal', signal: 97, incidents: 0 },
+      { id: 'Z-06', name: 'Education Sector', status: 'Nominal', signal: 96, incidents: 1 },
+    ],
+    assets: [
+      { id: 'S-104', name: 'Kalyanpur pump station', type: 'Water', zone: 'Z-01', value: '62 psi', status: 'Online' },
+      { id: 'S-221', name: 'Ward 6 flood gauge', type: 'Disaster', zone: 'Z-04', value: '5.8 m', status: 'Warning' },
+      { id: 'S-087', name: 'Market junction camera', type: 'Traffic', zone: 'Z-02', value: '78%', status: 'Online' },
+      { id: 'S-305', name: 'Agro belt soil node', type: 'Irrigation', zone: 'Z-03', value: '28%', status: 'Critical' },
+      { id: 'S-411', name: 'Industrial AQI station', type: 'Environment', zone: 'Z-05', value: '142 AQI', status: 'Warning' },
+      { id: 'S-512', name: 'Ward 3 lighting feeder', type: 'Lighting', zone: 'Z-06', value: '96%', status: 'Online' },
+      { id: 'S-618', name: 'Ward 6 collection route', type: 'Waste', zone: 'Z-02', value: '7/10 vehicles', status: 'Warning' },
+      { id: 'S-702', name: 'Nandpur bridge inspection point', type: 'Infrastructure', zone: 'Z-04', value: 'Inspection due', status: 'Review' },
+    ],
+    incidents: [
+      { id: 'INC-204', title: 'Soil moisture below irrigation threshold', sector: 'Irrigation', zone: 'Rural Agro Belt', severity: 'Critical', age: '18 min', owner: 'Agriculture Control Room' },
+      { id: 'INC-203', title: 'Flood gauge approaching warning mark', sector: 'Disaster', zone: 'Riverfront Basin', severity: 'High', age: '32 min', owner: 'DDMA Operations' },
+      { id: 'INC-202', title: 'Traffic density rising at central market', sector: 'Traffic', zone: 'Central Market', severity: 'Medium', age: '1 hr', owner: 'Traffic Cell' },
+      { id: 'INC-201', title: 'Industrial air quality requires review', sector: 'Environment', zone: 'Industrial Estate', severity: 'Medium', age: '2 hrs', owner: 'Pollution Control' },
+    ],
+    sectors: [
+      { slug: 'water', name: 'Water & SCADA', code: 'WS', assetType: 'Water', metric: '4.2%', label: 'Distribution loss', status: 'Stable', detail: '14/16 nodes online' },
+      { slug: 'irrigation', name: 'Irrigation', code: 'IR', assetType: 'Irrigation', metric: '28%', label: 'Soil moisture', status: 'Critical', detail: 'Agro belt node below threshold' },
+      { slug: 'waste', name: 'Waste Management', code: 'WM', assetType: 'Waste', metric: '7/10', label: 'Fleet active', status: 'Watch', detail: '3 bins above 90%' },
+      { slug: 'traffic', name: 'Traffic Management', code: 'TM', assetType: 'Traffic', metric: '2/8', label: 'Junctions congested', status: 'Watch', detail: 'Central market peak' },
+      { slug: 'environment', name: 'Environment & AQI', code: 'AQ', assetType: 'Environment', metric: '142', label: 'Current AQI', status: 'Watch', detail: 'Industrial station' },
+      { slug: 'disaster', name: 'Disaster & Flood', code: 'DF', assetType: 'Disaster', metric: '5.8m', label: 'River gauge', status: 'High', detail: 'Warning mark: 6.0m' },
+      { slug: 'energy', name: 'Energy & Lighting', code: 'EL', assetType: 'Lighting', metric: '1,140', label: 'kWh saved today', status: 'Stable', detail: '96% feeders online' },
+      { slug: 'infrastructure', name: 'Infrastructure', code: 'IN', assetType: 'Infrastructure', metric: '1', label: 'Inspection due', status: 'Watch', detail: 'Nandpur bridge inspection point' },
+    ],
+    forecasts: [
+      { title: 'River level may cross warning mark', horizon: 'Next 90 minutes', confidence: 86, action: 'Pre-position flood response team', sector: 'Disaster' },
+      { title: 'Irrigation demand rising in Block A', horizon: 'Next 6 hours', confidence: 78, action: 'Review pump schedule and water allocation', sector: 'Irrigation' },
+      { title: 'Market congestion likely at evening peak', horizon: 'Today, 17:00–19:00', confidence: 74, action: 'Prepare traffic diversion advisory', sector: 'Traffic' },
+    ],
+  },
   tasks: [
     { id: 'T-26041', title: 'Restore drinking water supply at Kalyanpur', department: 'Public Works', owner: 'A. Sharma', priority: 'High', status: 'In Progress', due: '2026-11-13', source: 'District review · 08 Nov', summary: 'Repair the damaged pump and submit a site verification report with photographs.', deliverables: 'Repair completion note; site photographs', updated: 'Today, 10:24' },
     { id: 'T-26040', title: 'Verify pending ration card applications', department: 'Civil Supplies', owner: 'R. Verma', priority: 'Normal', status: 'Acknowledgment Pending', due: '2026-11-14', source: 'Collector instruction · 07 Nov', summary: 'Reconcile the pending application list and report cases awaiting documents.', deliverables: 'Reconciled application list', updated: '08 Nov, 16:40' },
@@ -78,6 +119,8 @@ export const initialState = {
 };
 
 export const navigation = [
+  { section: 'COMMAND CENTRE', items: [{ id: 'command-centre', label: 'Live command centre', mark: 'CC' }, { id: 'district-map', label: 'District operations map', mark: 'GM' }, { id: 'incidents', label: 'Incident control room', mark: 'IC' }, { id: 'sectors', label: 'Sector control rooms', mark: 'SC' }, { id: 'devices', label: 'Telemetry registry', mark: 'TR' }, { id: 'forecast', label: 'AI forecast desk', mark: 'AF' }] },
+  { section: 'DEPARTMENT CONTROL ROOMS', items: [{ id: 'water', label: 'Water & SCADA', mark: 'WS' }, { id: 'irrigation', label: 'Irrigation', mark: 'IR' }, { id: 'waste', label: 'Waste management', mark: 'WM' }, { id: 'traffic', label: 'Traffic management', mark: 'TM' }, { id: 'environment', label: 'Environment & AQI', mark: 'AQ' }, { id: 'disaster', label: 'Disaster & flood', mark: 'DF' }, { id: 'energy', label: 'Energy & lighting', mark: 'EL' }, { id: 'infrastructure', label: 'Infrastructure', mark: 'IN' }] },
   { section: 'OVERVIEW', items: [{ id: 'dashboard', label: 'Collector dashboard', mark: 'OV' }, { id: 'reports', label: 'Reports & analytics', mark: 'RP' }] },
   { section: 'OPERATIONS', items: [{ id: 'tasks', label: 'Tasks & deadlines', mark: 'TK' }, { id: 'coordination', label: 'Department coordination', mark: 'CO' }, { id: 'meetings', label: 'Meetings & actions', mark: 'MT' }, { id: 'files', label: 'File tracking', mark: 'FL' }, { id: 'field', label: 'Field operations', mark: 'FO' }, { id: 'grievances', label: 'AI grievance system', mark: 'GR' }] },
   { section: 'KNOWLEDGE', items: [{ id: 'documents', label: 'Document intelligence', mark: 'DI' }, { id: 'knowledge', label: 'Circular search', mark: 'KS' }] },

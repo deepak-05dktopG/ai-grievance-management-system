@@ -42,7 +42,7 @@ function LoginPage() {
 const roleModules = {
   'District Collector / DM': null,
   'Additional District Magistrate': null,
-  'Department Head': new Set(['dashboard', 'tasks', 'coordination', 'meetings', 'files', 'field', 'documents', 'knowledge', 'assistant', 'voice', 'notifications', 'audit', 'reports']),
+  'Department Head': new Set(['dashboard', 'tasks', 'coordination', 'meetings', 'files', 'field', 'documents', 'knowledge', 'assistant', 'voice', 'notifications', 'audit', 'reports', 'water', 'irrigation', 'waste', 'traffic', 'environment', 'disaster', 'energy', 'infrastructure']),
   'Section Officer / Clerk': new Set(['dashboard', 'tasks', 'meetings', 'files', 'documents', 'knowledge', 'assistant', 'notifications', 'audit']),
   'Field Officer': new Set(['dashboard', 'tasks', 'coordination', 'field', 'assistant', 'notifications']),
   'IT / Administrator': null,

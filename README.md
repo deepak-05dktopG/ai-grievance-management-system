@@ -19,6 +19,10 @@ The project also includes a FastAPI grievance service. The grievance system is o
 
 The DistrictOps workspace is designed around the daily operating rhythm of a district administration:
 
+- **Command centre:** a synthetic live district pulse with zone health, service signals, incidents, telemetry registry, sector control rooms, advisory forecasts, stream pause/resume, simulation speed, scenario/reset actions, notification access, network-health trends, and a map with zone tabs, asset layers, buffers, coordinates, and selectable telemetry detail.
+- **Operations map:** a map-style district view for filtering synthetic water, irrigation, waste, traffic, disaster, environment, lighting, and infrastructure assets by zone.
+- **Incident control room:** severity-filtered incident register with ownership, age, sector, and response context.
+- **Department control rooms:** separate workspaces for water, irrigation, waste, traffic, environment, disaster, energy, and infrastructure, with department-specific service summaries, sample asset registers, alerts, trends, and monitoring priorities.
 - **Command dashboard:** workload, service signals, pending actions, alerts, and operational priorities.
 - **Department workspaces:** department-level queues, ownership, progress, and coordination across teams.
 - **Task management:** create, assign, prioritize, filter, and update operational tasks.

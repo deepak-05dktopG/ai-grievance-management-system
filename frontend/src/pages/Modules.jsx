@@ -475,7 +475,165 @@ function GrievancePortalPage() {
   </>;
 }
 
+function CommandToolbar({ onMessage }) {
+  const [streaming, setStreaming] = useState(true);
+  const [speed, setSpeed] = useState('1x');
+  return <div className="command-toolbar"><div className="command-toolbar-status"><span className={streaming ? 'stream-dot stream-active' : 'stream-dot'} />{streaming ? 'Telemetry stream active' : 'Telemetry paused'}<small>Last sync: just now</small></div><div className="command-toolbar-actions"><button className="button button-secondary button-small" onClick={() => setStreaming((current) => !current)}>{streaming ? 'Pause stream' : 'Resume stream'}</button><div className="speed-control"><span>Speed</span>{['1x', '2x', '5x'].map((option) => <button className={speed === option ? 'speed-selected' : ''} key={option} onClick={() => { setSpeed(option); onMessage(`Simulation speed set to ${option}.`); }}>{option}</button>)}</div><button className="button button-secondary button-small" onClick={() => onMessage('Demo state restored to the baseline snapshot.')}>Reset demo</button><button className="button button-primary button-small" onClick={() => onMessage('Walkthrough mode opened for the district response scenario.')}>Run scenario</button></div></div>;
+}
+
+function SignalChart() {
+  const values = [38, 48, 44, 58, 52, 69, 61, 76, 72, 84, 79, 91];
+  return <div className="signal-chart" aria-label="Synthetic telemetry trend">{values.map((value, index) => <span key={index} style={{ height: `${value}%` }} />)}</div>;
+}
+
+function CommandCentrePage() {
+  const { data } = useOperations();
+  const navigate = useNavigate();
+  const control = data.commandCentre;
+  const critical = control.incidents.filter((item) => item.severity === 'Critical').length;
+  const attention = control.incidents.filter((item) => item.severity !== 'Low').length;
+  const [message, setMessage] = useState('');
+  return <>
+    <PageHeader eyebrow="COMMAND CENTRE · LIVE DISTRICT PULSE" title="District control room" description="A single operational view of service health, telemetry signals and incidents requiring coordinated action." actions={<div className="header-chip-group"><span className="live-tag"><span /> Simulation stream active</span><button className="icon-button" aria-label="Open notification centre" onClick={() => navigate('/app/notifications')}><Icon name="bell" /></button></div>} />
+    <CommandToolbar onMessage={setMessage} />
+    {message && <div className="command-message"><Icon name="check" size={14} />{message}<button className="text-button" onClick={() => setMessage('')}>Dismiss</button></div>}
+    <div className="command-metrics">
+      <Metric label="Telemetry nodes" value="96" note="91 online · 5 attention" tone="blue" />
+      <Metric label="Open incidents" value={attention} note="Across six operational sectors" tone="amber" />
+      <Metric label="Critical response" value={critical} note="Requires immediate ownership" tone="red" />
+      <Metric label="Services within SLA" value="94.2%" note="+2.1% versus previous cycle" tone="green" />
+    </div>
+    <div className="command-grid">
+      <Panel title="District pulse" description="Synthetic service signals updated for this demonstration." className="command-pulse">
+        <div className="pulse-grid">{control.sectors.map((sector) => <div className="pulse-card" key={sector.name}><div className="pulse-card-top"><span className="sector-code">{sector.code}</span><Status>{sector.status}</Status></div><strong>{sector.metric}</strong><span>{sector.label}</span><small>{sector.detail}</small></div>)}</div>
+      </Panel>
+      <Panel title="Priority incidents" description="Latest signals from the incident control room." action={<button className="text-button" onClick={() => navigate('/app/incidents')}>Open control room <Icon name="arrow" size={14} /></button>}>
+        <div className="incident-feed">{control.incidents.slice(0, 4).map((incident) => <div className="incident-feed-row" key={incident.id}><span className={`severity-mark severity-${incident.severity.toLowerCase()}`} /><div><strong>{incident.title}</strong><span>{incident.id} · {incident.zone} · {incident.age}</span></div><Status>{incident.severity}</Status></div>)}</div>
+      </Panel>
+      <Panel title="District operations map" description="Zone health and active signal density." className="map-panel"><MiniMap zones={control.zones} assets={control.assets} /></Panel>
+      <Panel title="AI recommendation feed" description="Advisory next actions derived from synthetic signals." className="recommendation-panel"><div className="recommendation-list">{control.forecasts.map((forecast) => <div key={forecast.title}><span className="recommendation-icon"><Icon name="spark" size={14} /></span><div><strong>{forecast.title}</strong><span>{forecast.action}</span><small>{forecast.confidence}% confidence · {forecast.horizon}</small></div></div>)}</div><div className="chart-caption"><span>NETWORK HEALTH · LAST 12 CYCLES</span><strong>+8.4%</strong></div><SignalChart /></Panel>
+    </div>
+  </>;
+}
+
+function MiniMap({ zones, assets, large = false, onSelect, selectedId }) {
+  return <div className={`district-map ${large ? 'district-map-large' : ''}`}><div className="map-grid-lines" /><div className="map-river" /><div className="map-road road-one" /><div className="map-road road-two" />{zones.map((zone, index) => <div className={`map-zone map-zone-${index + 1} ${zone.status.toLowerCase()}`} key={zone.id}><span>{zone.name}</span><b>{zone.incidents} incident{zone.incidents === 1 ? '' : 's'}</b></div>)}{assets.map((asset, index) => <button className={`map-asset map-asset-${index + 1} ${asset.status.toLowerCase()} ${selectedId === asset.id ? 'map-asset-selected' : ''}`} title={`${asset.name}: ${asset.value}`} key={asset.id} onClick={() => onSelect?.(asset)}>{asset.type === 'Water' ? 'W' : asset.type === 'Traffic' ? 'T' : asset.type === 'Disaster' ? 'D' : asset.type === 'Irrigation' ? 'I' : asset.type === 'Environment' ? 'A' : asset.type === 'Waste' ? 'WM' : asset.type === 'Infrastructure' ? 'IN' : 'L'}</button>)}<div className="map-label"><span className="map-legend-dot nominal" />Nominal <span className="map-legend-dot watch" />Watch <span className="map-legend-dot critical" />Critical</div><span className="map-coordinate">26.8500° N · 80.9400° E</span></div>;
+}
+
+function DistrictMapPage() {
+  const { data } = useOperations();
+  const [filter, setFilter] = useState('All');
+  const [selected, setSelected] = useState(null);
+  const [buffers, setBuffers] = useState(true);
+  const assets = filter === 'All' ? data.commandCentre.assets : data.commandCentre.assets.filter((asset) => asset.type === filter);
+  return <><PageHeader eyebrow="COMMAND CENTRE · GEOSPATIAL VIEW" title="District operations map" description="Explore synthetic zones, service assets and active operational signals without connecting to government or live location systems." actions={<span className="map-coordinates">District 01 · 26.8500° N, 80.9400° E</span>} /><div className="map-zone-tabs"><button className="map-zone-tab selected">All zones <b>6</b></button>{data.commandCentre.zones.map((zone) => <button className="map-zone-tab" key={zone.id}>{zone.name}</button>)}</div><div className="map-toolbar"><span className="map-toolbar-label">Asset layer</span>{['All', 'Irrigation', 'Waste', 'Traffic', 'Water', 'Environment', 'Disaster', 'Lighting', 'Infrastructure'].map((item) => <button className={`map-filter ${filter === item ? 'selected' : ''}`} key={item} onClick={() => setFilter(item)}>{item}{item === 'All' && <b>96</b>}</button>)}<label className="map-toggle"><input type="checkbox" checked={buffers} onChange={(event) => setBuffers(event.target.checked)} /> Zone buffers</label></div><div className="large-map-layout"><Panel title="Zone and asset view" description={`${assets.length} visible assets · live simulation layer`}><MiniMap zones={data.commandCentre.zones} assets={assets} large onSelect={setSelected} selectedId={selected?.id} /></Panel><Panel title={selected ? selected.name : 'Zone status'} description={selected ? 'Selected telemetry endpoint' : 'Select a zone asset for details'}>{selected ? <div className="asset-detail"><div className="asset-detail-head"><span className="sector-code">{selected.type.slice(0, 2).toUpperCase()}</span><Status>{selected.status}</Status></div><h2>{selected.name}</h2><p>{selected.id} · {selected.zone}</p><div className="asset-reading"><span>Latest reading</span><strong>{selected.value}</strong></div><div className="asset-detail-row"><span>Signal strength</span><b>96%</b></div><div className="asset-detail-row"><span>Last packet</span><b>18 seconds ago</b></div><button className="button button-secondary button-small" onClick={() => setSelected(null)}>Back to zone status</button></div> : <div className="zone-list">{data.commandCentre.zones.map((zone) => <div key={zone.id}><span className={`zone-status-dot ${zone.status.toLowerCase()}`} /><div><strong>{zone.name}</strong><span>{zone.signal}% telemetry signal</span></div><Status>{zone.status}</Status></div>)}</div>}</Panel></div></>;
+}
+
+function IncidentsPage() {
+  const { data } = useOperations();
+  const [severity, setSeverity] = useState('All');
+  const incidents = data.commandCentre.incidents.filter((item) => severity === 'All' || item.severity === severity);
+  return <><PageHeader eyebrow="COMMAND CENTRE · INCIDENT CONTROL ROOM" title="Incident control room" description="Prioritize service disruptions, assign ownership and maintain a clear escalation picture." actions={<button className="button button-primary" onClick={() => window.alert('Incident simulation added to the synthetic feed.')}>Simulate incident</button>} /><div className="incident-summary"><Metric label="Critical" value="1" note="Immediate response" tone="red" /><Metric label="High" value="1" note="Watch closely" tone="amber" /><Metric label="Medium" value="2" note="Within review queue" tone="blue" /><Metric label="Acknowledged today" value="8" note="Synthetic activity" tone="green" /></div><div className="toolbar"><span className="eyebrow">FILTER SEVERITY</span>{['All', 'Critical', 'High', 'Medium'].map((item) => <button className={`button button-small ${severity === item ? 'button-primary' : 'button-secondary'}`} key={item} onClick={() => setSeverity(item)}>{item}</button>)}</div><Panel title="Active incident register" description={`${incidents.length} signals currently visible`}><DataTable rows={incidents} columns={[{ key: 'id', label: 'Incident', render: (item) => <span className="record-id">{item.id}</span> }, { key: 'title', label: 'Signal', render: (item) => <strong>{item.title}</strong> }, { key: 'sector', label: 'Sector' }, { key: 'zone', label: 'Zone' }, { key: 'severity', label: 'Severity', render: (item) => <Status>{item.severity}</Status> }, { key: 'age', label: 'Age' }, { key: 'owner', label: 'Response owner' }]} /></Panel></>;
+}
+
+function SectorsPage() {
+  const { data } = useOperations();
+  const navigate = useNavigate();
+  return <><PageHeader eyebrow="COMMAND CENTRE · DEPARTMENT CONTROL ROOMS" title="Department control rooms" description="Choose a service area to view its own status, locations, alerts and monitoring priorities." /><div className="sector-grid">{data.commandCentre.sectors.map((sector) => <Panel key={sector.name} className="sector-card"><div className="sector-card-heading"><span className="sector-code">{sector.code}</span><Status>{sector.status}</Status></div><h2>{sector.name}</h2><strong className="sector-metric">{sector.metric}</strong><span className="sector-label">{sector.label}</span><div className="sector-detail"><span>{sector.detail}</span><button className="text-button" onClick={() => navigate(`/app/${sector.slug}`)}>Open department <Icon name="arrow" size={13} /></button></div><div className="sector-progress"><span style={{ width: `${sector.status === 'High' || sector.status === 'Critical' ? 58 : sector.status === 'Watch' ? 74 : 92}%` }} /></div></Panel>)}</div></>;
+}
+
+const departmentGuides = {
+  water: {
+    title: 'Water & SCADA', description: 'Monitor drinking-water supply, pump stations and distribution signals across the district.', focus: 'Water supply continuity', trend: 'Supply reliability · recent readings', values: [74, 80, 78, 84, 82, 91, 87, 94],
+    priorities: ['Check pump availability and pressure readings.', 'Review distribution-loss reports for affected zones.', 'Confirm field repair updates before closing a service alert.'],
+  },
+  irrigation: {
+    title: 'Irrigation', description: 'Review field moisture signals, irrigation demand and water-allocation concerns.', focus: 'Field moisture reading', trend: 'Soil moisture · recent readings', values: [78, 72, 68, 61, 58, 49, 42, 34],
+    priorities: ['Review the low soil-moisture signal in the Rural Agro Belt.', 'Check pump schedules and water allocation for Block A.', 'Confirm an officer has reviewed critical field readings.'],
+  },
+  waste: {
+    title: 'Waste Management', description: 'Follow collection coverage, fleet availability and locations reporting high fill levels.', focus: 'Collection fleet available', trend: 'Collection coverage · recent readings', values: [63, 70, 67, 75, 74, 80, 76, 70],
+    priorities: ['Review the three sample bins reporting high fill levels.', 'Check collection vehicle availability for delayed routes.', 'Coordinate a follow-up when a route is marked incomplete.'],
+  },
+  traffic: {
+    title: 'Traffic Management', description: 'Track junction congestion signals and identify locations that may need a traffic response.', focus: 'Junctions reporting congestion', trend: 'Traffic flow · recent readings', values: [32, 46, 41, 58, 64, 59, 76, 82],
+    priorities: ['Review congestion around the Central Market junction.', 'Check whether the evening peak needs a diversion advisory.', 'Verify camera and junction signals before escalating.'],
+  },
+  environment: {
+    title: 'Environment & AQI', description: 'Review air-quality readings and environmental signals from district monitoring locations.', focus: 'Current air-quality reading', trend: 'Air quality index · recent readings', values: [42, 49, 51, 60, 58, 73, 78, 84],
+    priorities: ['Review the Industrial Estate air-quality station reading.', 'Verify the latest reading and station health.', 'Record follow-up observations for officer review.'],
+  },
+  disaster: {
+    title: 'Disaster & Flood', description: 'Keep an eye on river gauges, warning levels and incidents that may require coordinated response.', focus: 'River gauge level', trend: 'River level · recent readings', values: [39, 43, 48, 52, 61, 70, 78, 88],
+    priorities: ['Monitor the Riverfront Basin gauge against its warning mark.', 'Review the flood-level alert and confirm response ownership.', 'Keep the preparedness team informed of verified changes.'],
+  },
+  energy: {
+    title: 'Energy & Lighting', description: 'Review feeder availability, public-lighting signals and illustrative energy-saving measures.', focus: 'Energy saved today', trend: 'Energy savings · recent readings', values: [45, 50, 57, 55, 64, 70, 78, 86],
+    priorities: ['Review feeder availability in the lighting network.', 'Check energy-saving readings against the previous cycle.', 'Flag outages for field verification.'],
+  },
+  infrastructure: {
+    title: 'Infrastructure', description: 'Follow the condition and inspection status of sample district infrastructure locations.', focus: 'Inspections requiring follow-up', trend: 'Inspection coverage · recent readings', values: [82, 85, 78, 80, 74, 77, 69, 72],
+    priorities: ['Review the Nandpur bridge inspection reminder.', 'Confirm the inspection owner and next field visit.', 'Record any site constraints for department follow-up.'],
+  },
+};
+
+function DepartmentPage({ slug }) {
+  const { data } = useOperations();
+  const navigate = useNavigate();
+  const guide = departmentGuides[slug];
+  const sector = data.commandCentre.sectors.find((item) => item.slug === slug);
+  const assets = data.commandCentre.assets.filter((asset) => asset.type === sector?.assetType);
+  const incidents = data.commandCentre.incidents.filter((incident) => incident.sector === sector?.assetType || (slug === 'energy' && incident.sector === 'Lighting'));
+  const onlineAssets = assets.filter((asset) => asset.status === 'Online').length;
+  const zonesCovered = new Set(assets.map((asset) => asset.zone)).size;
+
+  if (!guide || !sector) return <PageHeader eyebrow="DEPARTMENT CONTROL ROOM" title="Department view unavailable" description="This sample department workspace is not available in the current data set." />;
+
+  return <>
+    <PageHeader eyebrow="DEPARTMENT CONTROL ROOM · SYNTHETIC DATA" title={guide.title} description={guide.description} actions={<><button className="button button-secondary" onClick={() => navigate('/app/district-map')}>View district map</button><button className="button button-primary" onClick={() => navigate('/app/devices')}>View all devices</button></>} />
+    <div className="department-summary"><div className="department-summary-copy"><span className="eyebrow">CURRENT SERVICE POSITION</span><h2>{guide.focus}</h2><p>{sector.detail}. This is a demonstration view using sample district information.</p></div><Status>{sector.status}</Status></div>
+    <div className="department-metrics">
+      <Metric label={sector.label} value={sector.metric} note={sector.detail} tone={sector.status === 'Critical' || sector.status === 'High' ? 'red' : sector.status === 'Watch' ? 'amber' : 'green'} />
+      <Metric label="Sample assets online" value={`${onlineAssets}/${assets.length}`} note={`${assets.length} sample endpoint${assets.length === 1 ? '' : 's'} listed`} tone="blue" />
+      <Metric label="Open alerts" value={incidents.length} note="For this service area" tone={incidents.length ? 'amber' : 'green'} />
+      <Metric label="Zones covered" value={zonesCovered} note="With a sample asset listed" tone="blue" />
+    </div>
+    <div className="department-dashboard-grid">
+      <Panel title={guide.trend} description="Illustrative trend for the current demonstration."><div className="department-chart">{guide.values.map((value, index) => <div className="department-chart-column" key={index}><span style={{ height: `${value}%` }} /><small>{['08', '10', '12', '14', '16', '18', '20', '22'][index]}</small></div>)}</div><div className="department-chart-caption"><span>Earlier</span><span>Recent</span></div></Panel>
+      <Panel title="Monitoring priorities" description="Suggested checks for this service area."><ul className="department-priorities">{guide.priorities.map((priority) => <li key={priority}><span><Icon name="check" size={14} /></span>{priority}</li>)}</ul></Panel>
+      <Panel title="Department assets" description={`${assets.length} sample endpoint${assets.length === 1 ? '' : 's'} in this service area.`} className="department-wide-panel"><DataTable rows={assets} empty="No sample assets are registered for this service." columns={[{ key: 'id', label: 'Asset ID', render: (item) => <span className="record-id">{item.id}</span> }, { key: 'name', label: 'Location / asset', render: (item) => <strong>{item.name}</strong> }, { key: 'zone', label: 'District zone' }, { key: 'value', label: 'Latest reading' }, { key: 'status', label: 'Status', render: (item) => <Status>{item.status}</Status> }]} /></Panel>
+      <Panel title="Recent alerts" description={`${incidents.length} alert${incidents.length === 1 ? '' : 's'} currently listed for this service.`} className="department-wide-panel">{incidents.length ? <div className="department-alert-list">{incidents.map((incident) => <div key={incident.id}><span className={`severity-mark severity-${incident.severity.toLowerCase()}`} /><div><strong>{incident.title}</strong><small>{incident.id} · {incident.zone} · {incident.age}</small></div><Status>{incident.severity}</Status></div>)}</div> : <div className="department-empty"><strong>No open alerts in this sample.</strong><span>New alerts will appear here when included in the demonstration data.</span></div>}</Panel>
+    </div>
+  </>;
+}
+
+function DevicesPage() {
+  const { data } = useOperations();
+  const [query, setQuery] = useState('');
+  const assets = data.commandCentre.assets.filter((asset) => `${asset.id} ${asset.name} ${asset.type} ${asset.zone}`.toLowerCase().includes(query.toLowerCase()));
+  return <><PageHeader eyebrow="COMMAND CENTRE · TELEMETRY REGISTRY" title="Telemetry registry" description="Review synthetic device health, readings and sector ownership." /><div className="device-metrics"><Metric label="Registered assets" value="96" note="Across eight signal types" tone="blue" /><Metric label="Online" value="91" note="95% availability" tone="green" /><Metric label="Attention" value="5" note="Requires review" tone="amber" /></div><div className="toolbar"><label className="search-field"><Icon name="search" size={17} /><input placeholder="Search device, sector or zone" value={query} onChange={(event) => setQuery(event.target.value)} /></label></div><Panel title="Device health register" description={`${assets.length} sample devices shown from the synthetic registry.`}><DataTable rows={assets} columns={[{ key: 'id', label: 'Device ID', render: (item) => <span className="record-id">{item.id}</span> }, { key: 'name', label: 'Asset', render: (item) => <strong>{item.name}</strong> }, { key: 'type', label: 'Sector' }, { key: 'zone', label: 'Zone' }, { key: 'value', label: 'Latest reading' }, { key: 'status', label: 'Health', render: (item) => <Status>{item.status}</Status> }]} /></Panel></>;
+}
+
+function ForecastPage() {
+  const { data } = useOperations();
+  return <><PageHeader eyebrow="COMMAND CENTRE · ADVISORY INTELLIGENCE" title="AI forecast desk" description="Review forward-looking signals and recommended preparedness actions. Forecasts are illustrative and require officer verification." actions={<AIDisclosure>Illustrative forecast · human verification required</AIDisclosure>} /><div className="forecast-banner"><div><span className="eyebrow">FORECAST ENGINE</span><h2>Three conditions may require action today.</h2><p>Signals are synthesized from the demo telemetry registry and should not be treated as official predictions.</p></div><button className="button button-primary" onClick={() => window.alert('Forecast refresh simulated.')}>Refresh forecast</button></div><div className="forecast-list">{data.commandCentre.forecasts.map((forecast, index) => <article className="forecast-card" key={forecast.title}><span className="forecast-index">0{index + 1}</span><div><div className="forecast-topline"><span>{forecast.sector}</span><Status>{forecast.confidence >= 80 ? 'High confidence' : 'Review'}</Status></div><h2>{forecast.title}</h2><p>{forecast.action}</p><small>{forecast.horizon} · Model confidence {forecast.confidence}%</small></div><div className="confidence-ring"><strong>{forecast.confidence}%</strong><span>confidence</span></div></article>)}</div></>;
+}
+
 const pages = {
+  'command-centre': CommandCentrePage,
+  'district-map': DistrictMapPage,
+  incidents: IncidentsPage,
+  sectors: SectorsPage,
+  water: () => <DepartmentPage slug="water" />,
+  irrigation: () => <DepartmentPage slug="irrigation" />,
+  waste: () => <DepartmentPage slug="waste" />,
+  traffic: () => <DepartmentPage slug="traffic" />,
+  environment: () => <DepartmentPage slug="environment" />,
+  disaster: () => <DepartmentPage slug="disaster" />,
+  energy: () => <DepartmentPage slug="energy" />,
+  infrastructure: () => <DepartmentPage slug="infrastructure" />,
+  devices: DevicesPage,
+  forecast: ForecastPage,
   dashboard: DashboardPage,
   tasks: TasksPage,
   coordination: CoordinationPage,

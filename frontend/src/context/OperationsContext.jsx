@@ -5,10 +5,30 @@ const OperationsContext = createContext(null);
 const STORAGE_KEY = 'districtops-demo-state-v1';
 const sessionKey = 'districtops-demo-user-v1';
 
+function mergeSeedRows(seedRows, storedRows, key) {
+  const rows = Array.isArray(storedRows) ? storedRows : [];
+  const storedByKey = new Map(rows.map((row) => [row[key], row]));
+  return [
+    ...seedRows.map((row) => ({ ...row, ...storedByKey.get(row[key]) })),
+    ...rows.filter((row) => !seedRows.some((seed) => seed[key] === row[key])),
+  ];
+}
+
 function readStoredState() {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
-    return stored ? { ...initialState, ...JSON.parse(stored) } : initialState;
+    if (!stored) return initialState;
+    const restored = JSON.parse(stored);
+    return {
+      ...initialState,
+      ...restored,
+      commandCentre: {
+        ...initialState.commandCentre,
+        ...restored.commandCentre,
+        assets: mergeSeedRows(initialState.commandCentre.assets, restored.commandCentre?.assets, 'id'),
+        sectors: mergeSeedRows(initialState.commandCentre.sectors, restored.commandCentre?.sectors, 'name'),
+      },
+    };
   } catch (error) {
     console.error('Unable to restore the DistrictOps demo state.', error);
     return initialState;
